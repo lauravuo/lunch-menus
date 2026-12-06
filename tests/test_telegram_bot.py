@@ -6,6 +6,7 @@ Test script for Telegram bot functionality, including message splitting.
 import sys
 import os
 import unittest
+from datetime import datetime
 from unittest.mock import Mock, patch
 
 # Add src to path for imports
@@ -113,6 +114,55 @@ class TestTelegramBot(unittest.TestCase):
         
         # Should have proper HTML formatting
         self.assertIn("<b>", formatted)
+
+    def test_format_combined_menu_message_links_restaurant_menu(self):
+        menu_url = "https://example.com/lunch?restaurant=1&day=monday"
+        formatted = self.bot.format_combined_menu_message(
+            [
+                "🍽️ **Restaurant**\n"
+                f"🔗 {menu_url}\n"
+                "📅 **Maanantai**\n"
+                "• Lunch"
+            ]
+        )
+
+        self.assertIn(
+            '<a href="https://example.com/lunch?restaurant=1&amp;day=monday">'
+            "Restaurant</a>",
+            formatted,
+        )
+        self.assertIn("• Lunch", formatted)
+        self.assertNotIn(menu_url, formatted)
+
+    def test_current_day_menu_uses_public_page_url(self):
+        from restaurants.kontukeittio import KontukeittioNokia
+
+        restaurant = KontukeittioNokia()
+        day_names = ["Maanantai", "Tiistai", "Keskiviikko", "Torstai", "Perjantai"]
+        weekday = datetime.now().weekday()
+        target_day = day_names[weekday] if weekday < 5 else day_names[0]
+
+        with patch.object(
+            restaurant, "scrape_menu", return_value={target_day: ["Lunch"]}
+        ):
+            menu = restaurant.get_current_day_menu()
+
+        self.assertIn(f"🔗 {restaurant.menu_url}", menu)
+        self.assertNotEqual(restaurant.menu_url, restaurant.url)
+        formatted = self.bot.format_combined_menu_message([menu])
+        self.assertIn(
+            f'<a href="{restaurant.menu_url}">Kontukeittiö Nokia</a>',
+            formatted,
+        )
+
+    def test_format_combined_menu_message_ignores_invalid_menu_link(self):
+        formatted = self.bot.format_combined_menu_message(
+            ["🍽️ **Restaurant**\n🔗 javascript:alert(1)\n📅 **Maanantai**\n• Lunch"]
+        )
+
+        self.assertIn("<b>Restaurant</b>", formatted)
+        self.assertNotIn("<a href=", formatted)
+        self.assertNotIn("javascript:", formatted)
 
     def test_format_combined_menu_message_empty(self):
         """Test formatting with empty menu list."""

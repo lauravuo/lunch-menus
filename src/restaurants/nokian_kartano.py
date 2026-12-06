@@ -9,6 +9,10 @@ class NokianKartano(BaseRestaurant):
             name="Nokian Kartano (FoodCo)",
             url="https://www.compass-group.fi/menuapi/feed/json?"
             "costNumber=3443&language=fi",
+            menu_url=(
+                "https://www.compass-group.fi/ravintolat-ja-ruokalistat/foodco/"
+                "kaupungit/nokia/nokian-kartano/"
+            ),
         )
 
     def get_page_content(self):

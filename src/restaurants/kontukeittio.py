@@ -16,6 +16,7 @@ class KontukeittioNokia(BaseRestaurant):
                 "https://europe-west1-luncher-7cf76.cloudfunctions.net/api/"
                 "v1/week/1baa89be-11dc-4447-abb3-bbaef16cc6d1/active?language=fi"
             ),
+            menu_url="https://kontukoti.fi/kontukeittio/kontukeittio-nokia/",
         )
 
     def get_page_content(self):

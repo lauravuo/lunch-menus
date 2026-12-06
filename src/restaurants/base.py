@@ -12,9 +12,10 @@ from datetime import datetime
 
 
 class BaseRestaurant(ABC):
-    def __init__(self, name: str, url: str):
+    def __init__(self, name: str, url: str, menu_url: Optional[str] = None):
         self.name = name
         self.url = url
+        self.menu_url = menu_url or url
         self.session = requests.Session()
         self.session.headers.update(
             {
@@ -60,6 +61,7 @@ class BaseRestaurant(ABC):
         # Get the menu for the target day
         if target_day in menu and menu[target_day]:
             formatted = f"🍽️ **{self.name}**\n"
+            formatted += f"🔗 {self.menu_url}\n"
             formatted += f"📅 **{target_day}**\n"
             for item in menu[target_day]:
                 formatted += f"• {item}\n"

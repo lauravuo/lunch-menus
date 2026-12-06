@@ -7,6 +7,7 @@ import logging
 import asyncio
 from typing import List
 from html import escape as html_escape
+from urllib.parse import urlparse
 from telegram import Bot, error
 
 
@@ -48,7 +49,7 @@ class TelegramBot:
         """Format menu content lines into HTML."""
         content = ""
         for line in lines[1:]:  # Skip first line (restaurant name)
-            if line.strip() and not line.strip().startswith("📅"):
+            if line.strip() and not line.strip().startswith(("📅", "🔗")):
                 content += f"{html_escape(line)}\n"
         return content
 
@@ -64,7 +65,20 @@ class TelegramBot:
         restaurant_line = lines[0]
         if restaurant_line.startswith("🍽️"):
             restaurant_name = self._clean_restaurant_name(restaurant_line)
-            content = f"🍽️ <b>{html_escape(restaurant_name)}</b>\n"
+            menu_url = None
+            if len(lines) > 1 and lines[1].startswith("🔗 "):
+                candidate_url = lines[1][len("🔗 ") :].strip()
+                parsed_url = urlparse(candidate_url)
+                if parsed_url.scheme in {"http", "https"} and parsed_url.netloc:
+                    menu_url = html_escape(candidate_url)
+
+            if menu_url:
+                restaurant_heading = (
+                    f'<b><a href="{menu_url}">{html_escape(restaurant_name)}</a></b>'
+                )
+            else:
+                restaurant_heading = f"<b>{html_escape(restaurant_name)}</b>"
+            content = f"🍽️ {restaurant_heading}\n"
             content += self._format_menu_content(lines)
             content += "\n"  # Add spacing between restaurants
             return content
