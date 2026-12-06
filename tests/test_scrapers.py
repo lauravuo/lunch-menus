@@ -6,6 +6,8 @@ Run this to test if the scrapers can fetch menus from the websites.
 
 import sys
 import os
+from datetime import datetime
+from unittest.mock import patch
 
 # Add src to path for imports
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../src')))
@@ -51,15 +53,31 @@ def test_nokian_kartano():
     
     print(f"✅ Initialized: {restaurant.name}")
 
-    # Test menu scraping
-    menu = restaurant.scrape_menu()
+    menu_response = {
+        "MenusForDays": [
+            {
+                "Date": f"2026-12-{day:02d}T00:00:00+00:00",
+                "SetMenus": [
+                    {"Name": "Buffetlounas", "Components": ["Test menu item"]}
+                ],
+            }
+            for day in range(7, 12)
+        ]
+    }
+
+    with patch.object(restaurant, "get_page_content", return_value=menu_response):
+        menu = restaurant.scrape_menu()
+        with patch("restaurants.base.datetime") as mock_datetime:
+            mock_datetime.now.return_value = datetime(2026, 12, 7)
+            current_menu = restaurant.get_current_day_menu()
+
     print(f"📋 Found menu for {len(menu)} days")
     assert len(menu) > 0, "Menu should not be empty"
+    assert menu["Maanantai"] == ["Test menu item"]
     
     # Test current day menu formatting
-    current_menu = restaurant.get_current_day_menu()
     print(f"📅 Current day menu: {len(current_menu)} characters")
-    assert "Unable to fetch menu" not in current_menu, "Should successfully format current day menu"
+    assert "Test menu item" in current_menu
 
 
 def test_pizza_buffa():
